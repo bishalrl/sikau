@@ -637,9 +637,40 @@ export const CMS_DEFINITIONS: CmsDefinition[] = [
       description: "Keep your streak alive and continue your financial education journey.",
     },
   ),
+  section(
+    "site.promoAd",
+    "Skippable promo banner",
+    "Popup ad shown to visitors site-wide. Turn Visible off to hide it.",
+    "Promotions",
+    1,
+    [
+      image("image", "Promo image", "Upload the flyer/poster shown in the popup."),
+      text("imageAlt", "Image description", "For accessibility / SEO."),
+      text("whatsapp", "WhatsApp number", "Nepal number without +, e.g. 9744703523"),
+      text("whatsappMessage", "WhatsApp pre-filled message"),
+      text("ctaLabel", "Join button text"),
+      url("ctaHref", "Custom join link", "Optional. Leave blank to use WhatsApp."),
+      text("dismissLabel", "Maybe later text"),
+      text("skipLabel", "Skip button text"),
+      text("storageKey", "Campaign ID", "Change this to show the ad again to people who already skipped it."),
+      text("delayMs", "Show after (ms)", "Delay before popup appears. Default 700."),
+    ],
+    {
+      image: "/images/promos/7-day-trading-class.jpg",
+      imageAlt: "7-Day Trading Class — Learn to trade on your own. Starts December 20.",
+      whatsapp: "9744703523",
+      whatsappMessage: "Hi, I want to join the 7-Day Trading Class",
+      ctaLabel: "Join Now on WhatsApp",
+      ctaHref: "",
+      dismissLabel: "Maybe later",
+      skipLabel: "Skip",
+      storageKey: "sikau-promo-7day-trading-v1",
+      delayMs: "700",
+    },
+  ),
 ];
 
-export const CMS_GROUPS = ["Site", "Menu & footer", "Homepage", "Learn page", "Logged-in pages", "SEO"] as const;
+export const CMS_GROUPS = ["Site", "Menu & footer", "Homepage", "Learn page", "Logged-in pages", "Promotions", "SEO"] as const;
 
 export function definitionByKey(key: string) {
   return CMS_DEFINITIONS.find((item) => item.key === key);

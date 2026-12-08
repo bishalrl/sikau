@@ -1,13 +1,23 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
+import { CmsImage } from "@/components/cms/CmsImage";
 
-const STORAGE_KEY = "sikau-promo-7day-trading-v1";
-const WHATSAPP_URL = "https://wa.me/9779744703523?text=Hi%2C%20I%20want%20to%20join%20the%207-Day%20Trading%20Class";
-const PROMO_IMAGE = "/images/promos/7-day-trading-class.jpg";
+export type PromoAdConfig = {
+  enabled: boolean;
+  image: string;
+  imageAlt: string;
+  whatsapp: string;
+  whatsappMessage: string;
+  ctaLabel: string;
+  ctaHref: string;
+  dismissLabel: string;
+  skipLabel: string;
+  storageKey: string;
+  delayMs: number;
+};
 
 function shouldHidePath(pathname: string) {
   return (
@@ -23,18 +33,31 @@ function shouldHidePath(pathname: string) {
   );
 }
 
-export function PromoAdBanner() {
+function buildWhatsAppUrl(phone: string, message: string) {
+  const digits = phone.replace(/[^\d]/g, "");
+  const withCountry = digits.startsWith("977") ? digits : `977${digits}`;
+  const text = encodeURIComponent(message || "Hi");
+  return `https://wa.me/${withCountry}?text=${text}`;
+}
+
+export function PromoAdBanner({ config }: { config: PromoAdConfig }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const storageKey = config.storageKey || "sikau-promo-ad";
+
+  const joinHref = useMemo(() => {
+    if (config.ctaHref?.trim()) return config.ctaHref.trim();
+    return buildWhatsAppUrl(config.whatsapp, config.whatsappMessage);
+  }, [config.ctaHref, config.whatsapp, config.whatsappMessage]);
 
   useEffect(() => {
-    if (shouldHidePath(pathname)) {
+    if (!config.enabled || !config.image || shouldHidePath(pathname)) {
       setOpen(false);
       return;
     }
 
     try {
-      if (window.localStorage.getItem(STORAGE_KEY) === "1") {
+      if (window.localStorage.getItem(storageKey) === "1") {
         setOpen(false);
         return;
       }
@@ -42,28 +65,35 @@ export function PromoAdBanner() {
       // localStorage may be blocked
     }
 
-    const timer = window.setTimeout(() => setOpen(true), 700);
+    const timer = window.setTimeout(() => setOpen(true), Math.max(0, config.delayMs || 700));
     return () => window.clearTimeout(timer);
-  }, [pathname]);
+  }, [config.delayMs, config.enabled, config.image, pathname, storageKey]);
 
   useEffect(() => {
     if (!open) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") dismiss();
+      if (event.key === "Escape") {
+        setOpen(false);
+        try {
+          window.localStorage.setItem(storageKey, "1");
+        } catch {
+          // ignore
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, storageKey]);
 
   function dismiss() {
     setOpen(false);
     try {
-      window.localStorage.setItem(STORAGE_KEY, "1");
+      window.localStorage.setItem(storageKey, "1");
     } catch {
       // ignore
     }
@@ -72,44 +102,31 @@ export function PromoAdBanner() {
   if (!open) return null;
 
   return (
-    <div className="promo-ad" role="dialog" aria-modal="true" aria-label="7-Day Trading Class advertisement">
+    <div className="promo-ad" role="dialog" aria-modal="true" aria-label="Promotional advertisement">
       <button type="button" className="promo-ad__backdrop" aria-label="Close advertisement" onClick={dismiss} />
 
       <div className="promo-ad__panel">
         <button type="button" className="promo-ad__skip" onClick={dismiss}>
           <X size={18} />
-          <span>Skip</span>
+          <span>{config.skipLabel || "Skip"}</span>
         </button>
 
-        <a
-          href={WHATSAPP_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="promo-ad__media"
-          onClick={dismiss}
-        >
-          <Image
-            src={PROMO_IMAGE}
-            alt="7-Day Trading Class — Learn to trade on your own. Starts December 20, 8 PM–9 PM on Google Meet. Fee Rs. 1,599. WhatsApp 9744703523."
+        <a href={joinHref} target="_blank" rel="noopener noreferrer" className="promo-ad__media" onClick={dismiss}>
+          <CmsImage
+            src={config.image}
+            alt={config.imageAlt || "Promotional offer"}
             width={720}
             height={1280}
             className="promo-ad__image"
-            priority
           />
         </a>
 
         <div className="promo-ad__actions">
-          <a
-            href={WHATSAPP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="promo-ad__cta"
-            onClick={dismiss}
-          >
-            Join Now on WhatsApp
+          <a href={joinHref} target="_blank" rel="noopener noreferrer" className="promo-ad__cta" onClick={dismiss}>
+            {config.ctaLabel || "Join Now"}
           </a>
           <button type="button" className="promo-ad__dismiss" onClick={dismiss}>
-            Maybe later
+            {config.dismissLabel || "Maybe later"}
           </button>
         </div>
       </div>
