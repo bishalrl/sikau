@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { AmbientBackground } from "@/components/motion/AmbientBackground";
+import { PromoAdBanner } from "@/components/promo/PromoAdBanner";
 import { getPublicCms } from "@/lib/cms/public";
 import "./globals.css";
 
@@ -56,6 +57,7 @@ export default function RootLayout({
       <body className="site-shell overflow-x-hidden font-body-md text-on-surface">
         <AmbientBackground />
         <div className="site-shell__content">{children}</div>
+        <PromoAdBanner />
       </body>
     </html>
   );
