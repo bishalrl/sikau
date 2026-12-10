@@ -75,7 +75,6 @@ export async function POST(request: Request) {
       select: {
         id: true,
         slug: true,
-        filePath: true,
         priceNpr: true,
         isFree: true,
         status: true,
@@ -114,7 +113,6 @@ export async function POST(request: Request) {
           paymentStatus: PaymentStatus.APPROVED,
           purchaseType: existingType,
           redirectTo: `/ebooks/${ebook.slug}/read`,
-          downloadPath: ebook.filePath,
         });
       }
       // Requesting community bundle but only has solo → continue to upgrade pay flow.
@@ -151,7 +149,6 @@ export async function POST(request: Request) {
         paymentStatus: PaymentStatus.APPROVED,
         purchaseType: order.purchaseType,
         redirectTo: `/ebooks/${ebook.slug}/read`,
-        downloadPath: ebook.filePath,
       });
     }
 
@@ -188,7 +185,6 @@ export async function POST(request: Request) {
       paymentStatus: order.paymentStatus,
       purchaseType,
       redirectTo: payPath,
-      downloadPath: null,
     });
   } catch (error) {
     if (error instanceof z.ZodError) {

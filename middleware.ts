@@ -3,8 +3,6 @@ import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 
 // Marketing / learner screens that an ADMIN should never land on.
-// Admins are kept inside the admin panel and redirected to /admin.
-// Ebook sales page is public for learners; admins managing ebooks use /admin/ebooks.
 const ADMIN_BLOCKED_PREFIXES = [
   "/dashboard",
   "/learn",
@@ -12,6 +10,16 @@ const ADMIN_BLOCKED_PREFIXES = [
   "/study",
   "/payment",
 ];
+
+/** Folders under /uploads that must never be statically public. */
+const BLOCKED_UPLOAD_FOLDERS = new Set([
+  "ebooks",
+  "receipts",
+  "community-media",
+  "newsletter",
+  "course-assets",
+  "payment-qr",
+]);
 
 function isAdminBlocked(pathname: string) {
   if (pathname === "/") {
@@ -46,13 +54,47 @@ function isAllowed(pathname: string, role?: string) {
   return true;
 }
 
+function denySensitiveStatic(pathname: string) {
+  const lower = pathname.toLowerCase();
+
+  // Paid site PDF — never serve from public/ or legacy asset URL.
+  if (
+    lower === "/rajuimageandqr/e-book.pdf" ||
+    lower === "/api/assets/e-book.pdf" ||
+    lower.endsWith("/e-book.pdf")
+  ) {
+    return true;
+  }
+
+  // Any PDF under brand assets folder.
+  if (lower.startsWith("/rajuimageandqr/") && lower.endsWith(".pdf")) {
+    return true;
+  }
+
+  // Sensitive upload folders (legacy public/uploads).
+  const uploadMatch = /^\/uploads\/([^/]+)\//i.exec(pathname);
+  if (uploadMatch && BLOCKED_UPLOAD_FOLDERS.has(uploadMatch[1])) {
+    return true;
+  }
+
+  return false;
+}
+
 export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+
+  if (denySensitiveStatic(pathname)) {
+    return NextResponse.json(
+      { error: "Forbidden. This file is private." },
+      { status: 403 },
+    );
+  }
+
   const token = await getToken({
     req: request,
     secret: process.env.NEXTAUTH_SECRET,
   });
 
-  const pathname = request.nextUrl.pathname;
   const role = token?.role as string | undefined;
 
   // Admins only see admin views. Live hosting/viewing stays available.
@@ -86,5 +128,8 @@ export const config = {
     "/community/:path*",
     "/newsletter",
     "/newsletter/:path*",
+    "/api/assets/:path*",
+    "/rajuimageandqr/:path*",
+    "/uploads/:path*",
   ],
 };

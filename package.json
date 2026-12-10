@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && node scripts/secure-site-pdf.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "fetch-stitch": "node scripts/fetch-stitch-screens.mjs",
@@ -12,7 +12,8 @@
     "prisma:push": "prisma db push",
     "prisma:seed": "prisma generate && prisma db push && node scripts/seed.mjs",
     "copy-pdf-assets": "node scripts/copy-pdf-assets.mjs",
-    "postinstall": "prisma generate && node scripts/copy-pdf-assets.mjs"
+    "secure-site-pdf": "node scripts/secure-site-pdf.mjs",
+    "postinstall": "prisma generate && node scripts/copy-pdf-assets.mjs && node scripts/secure-site-pdf.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1130.0",
